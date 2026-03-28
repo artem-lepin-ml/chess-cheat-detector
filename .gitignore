@@ -1,0 +1,73 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Packaging
+build/
+dist/
+.eggs/
+*.egg-info/
+pip-wheel-metadata/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Hydra / logs
+outputs/
+multirun/
+logs/
+mlruns/
+wandb/
+
+# Data and model artifacts
+artifacts/
+plots/
+*.ckpt
+*.pt
+*.pth
+*.onnx
+*.engine
+*.plan
+*.pkl
+*.joblib
+
+# Local data files
+/data/raw/**
+!/data/raw/.gitkeep
+!/data/raw/**/*.dvc
+
+# DVC
+.dvc/cache/
+.dvc/tmp/
+
+# Environment files
+.env
+.env.*
+
+# Notebook exports
+*.nbconvert.ipynb

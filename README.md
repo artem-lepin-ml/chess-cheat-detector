@@ -1,4 +1,4 @@
-# Chess Cheat Detection
+# Chess Cheat Detector
 **Автор:** Лепин Артём Андреевич
 
 ## Постановка задачи

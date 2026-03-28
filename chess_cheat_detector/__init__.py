@@ -1,0 +1,1 @@
+"""Chess cheat detector package."""

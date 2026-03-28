@@ -35,3 +35,30 @@ MLP (двуслойная нейросеть на PyTorch), обучаемая �
 
 ## Внедрение
 Обученная модель будет конвертирована в формат ONNX для ускорения. Инференс обернут в REST API сервис с помощью MLflow Serving, принимающий на вход эмбеддинг хода и возвращающий вероятность использования подсказки.
+
+## Setup
+
+Клонируем репозиторий и переходим в него:
+
+```bash
+git clone https://github.com/artem-lepin-ml/chess-cheat-detector.git
+cd chess-cheat-detector
+```
+
+Устанавливаем `uv`:
+
+```bash
+python3 -m pip install --user uv
+```
+
+Создаём окружение и ставим зависимости:
+
+```bash
+~/.local/bin/uv sync
+```
+
+Активируем окружение:
+
+```bash
+source .venv/bin/activate
+```

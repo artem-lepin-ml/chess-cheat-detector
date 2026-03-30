@@ -62,3 +62,50 @@ python3 -m pip install --user uv
 ```bash
 source .venv/bin/activate
 ```
+
+
+## Train
+
+На текущем этапе есть три способа запуска базового пайплайна.
+
+Через ноутбук:
+
+```bash
+jupyter notebook transfer_synth_to_tournament.ipynb
+```
+
+Через минимальный Python-модуль:
+
+```bash
+python -m chess_cheat_detector.train
+```
+
+Или через единую CLI-точку входа:
+
+```bash
+python -m chess_cheat_detector.commands train
+```
+
+Этот запуск обучает модель на synthetic датасете, подбирает порог на validation, считает метрики на synthetic test и затем оценивает перенос на tournament датасете. После обучения сохраняются артефакты в папку `artifacts/`.
+
+## Infer
+
+После обучения будут сохранены артефакты:
+
+```text
+artifacts/best_model.ckpt
+artifacts/threshold.json
+artifacts/metrics.json
+```
+
+Запуск предсказания на новых эмбеддингах:
+
+```bash
+python -m chess_cheat_detector.commands infer --input_path path/to/embeddings.npy
+```
+
+Поддерживаются входные форматы:
+- `.npy` с массивом формы `(1024,)` или `(N, 1024)`;
+- `.json` со списком эмбеддингов или объектом вида `{"inputs": [[...], [...]]}`.
+
+Результат сохраняется в `artifacts/predictions.json`.

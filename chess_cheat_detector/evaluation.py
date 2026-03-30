@@ -15,11 +15,20 @@ def predict_proba_loader(model: nn.Module, dataloader: DataLoader) -> np.ndarray
     device = next(model.parameters()).device
 
     probabilities = []
-    for features, _ in dataloader:
+    for features, _labels in dataloader:
         features = features.to(device=device, dtype=torch.float32, non_blocking=True)
         probabilities.append(torch.sigmoid(model(features)).cpu())
 
     return torch.cat(probabilities, dim=0).numpy()
+
+
+@torch.no_grad()
+def predict_proba_array(model: nn.Module, features: np.ndarray) -> np.ndarray:
+    model.eval()
+    device = next(model.parameters()).device
+    feature_tensor = torch.as_tensor(features, dtype=torch.float32, device=device)
+    probabilities = torch.sigmoid(model(feature_tensor)).detach().cpu().numpy()
+    return np.asarray(probabilities, dtype=np.float32)
 
 
 def pick_threshold_by_f1(
@@ -54,10 +63,19 @@ def eval_binary(
     }
 
 
+def confusion_matrix_as_list(
+    labels: np.ndarray,
+    probabilities: np.ndarray,
+    threshold: float,
+) -> list[list[int]]:
+    matrix = confusion_matrix(labels, (probabilities >= threshold).astype(int))
+    return matrix.astype(int).tolist()
+
+
 def print_confusion_matrix(
     labels: np.ndarray,
     probabilities: np.ndarray,
     threshold: float,
 ) -> None:
-    matrix = confusion_matrix(labels, (probabilities >= threshold).astype(int))
-    print("Confusion matrix:\n", matrix)
+    matrix = confusion_matrix_as_list(labels, probabilities, threshold)
+    print("Confusion matrix [[tn, fp],[fn,tp]]:\n", np.asarray(matrix))

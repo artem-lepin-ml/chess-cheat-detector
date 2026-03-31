@@ -66,21 +66,7 @@ source .venv/bin/activate
 
 ## Train
 
-На текущем этапе есть три способа запуска базового пайплайна.
-
-Через ноутбук:
-
-```bash
-jupyter notebook transfer_synth_to_tournament.ipynb
-```
-
-Через минимальный Python-модуль:
-
-```bash
-python -m chess_cheat_detector.train
-```
-
-Или через единую CLI-точку входа:
+Запуск через единую CLI-точку входа:
 
 ```bash
 python -m chess_cheat_detector.commands train

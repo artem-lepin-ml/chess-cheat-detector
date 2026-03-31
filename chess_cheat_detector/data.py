@@ -1,9 +1,8 @@
 from __future__ import annotations
 
+import gc
 from dataclasses import dataclass
 from pathlib import Path
-
-import gc
 
 import numpy as np
 import pandas as pd
@@ -126,7 +125,9 @@ def build_binary_labels(row_indices: np.ndarray) -> np.ndarray:
 
 
 class RowsWithLabelsDataset(Dataset):
-    def __init__(self, embeddings: np.ndarray, row_indices: np.ndarray, labels: np.ndarray):
+    def __init__(
+        self, embeddings: np.ndarray, row_indices: np.ndarray, labels: np.ndarray
+    ):
         self.embeddings = embeddings
         self.row_indices = np.asarray(row_indices, dtype=np.int64)
         self.labels = np.asarray(labels, dtype=np.float32)
@@ -211,7 +212,9 @@ def load_synthetic_data(
 
     bin_names = sorted(synthetic_dataframe["rating_bin"].unique().tolist())
     bin_to_index = {bin_name: index for index, bin_name in enumerate(bin_names)}
-    synthetic_dataframe["bin_index"] = synthetic_dataframe["rating_bin"].map(bin_to_index)
+    synthetic_dataframe["bin_index"] = synthetic_dataframe["rating_bin"].map(
+        bin_to_index
+    )
     print("Bins:", bin_names)
 
     train_indices, validation_indices, test_indices = split_train_val_by_player_per_bin(

@@ -3,10 +3,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import fire
 import numpy as np
 import torch
-
-import fire
 
 from chess_cheat_detector.evaluation import predict_proba_array
 from chess_cheat_detector.model import LogregModule

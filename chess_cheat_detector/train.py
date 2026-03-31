@@ -8,7 +8,11 @@ import torch
 from pytorch_lightning.callbacks import ModelCheckpoint
 from torch.utils.data import DataLoader
 
-from chess_cheat_detector.data import XYDataModule, load_synthetic_data, load_tournament_data
+from chess_cheat_detector.data import (
+    XYDataModule,
+    load_synthetic_data,
+    load_tournament_data,
+)
 from chess_cheat_detector.evaluation import (
     confusion_matrix_as_list,
     eval_binary,

@@ -1,0 +1,10 @@
+defaults:
+  - data: default
+  - model: logreg
+  - train: default
+  - _self_
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null

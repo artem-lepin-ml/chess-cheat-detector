@@ -3,10 +3,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import fire
+import hydra
 import numpy as np
 import torch
+from omegaconf import DictConfig
 
+from chess_cheat_detector.config_utils import resolve_path
 from chess_cheat_detector.evaluation import predict_proba_array
 from chess_cheat_detector.model import LogregModule
 
@@ -43,9 +45,9 @@ def load_threshold(threshold_path: str | Path) -> float:
 def run_inference(
     *,
     input_path: str | Path,
-    checkpoint_path: str | Path = "artifacts/best_model.ckpt",
-    threshold_path: str | Path = "artifacts/threshold.json",
-    output_path: str | Path | None = "artifacts/predictions.json",
+    checkpoint_path: str | Path,
+    threshold_path: str | Path,
+    output_path: str | Path | None,
 ) -> list[dict[str, float | int]]:
     features = load_embeddings(input_path)
     threshold = load_threshold(threshold_path)
@@ -71,20 +73,29 @@ def run_inference(
     return predictions
 
 
-def main(
-    input_path: str,
-    checkpoint_path: str = "artifacts/best_model.ckpt",
-    threshold_path: str = "artifacts/threshold.json",
-    output_path: str = "artifacts/predictions.json",
-) -> None:
+def run_inference_from_config(config: DictConfig) -> list[dict[str, float | int]]:
+    input_path = config.infer.input_path
+    if input_path in (None, "null"):
+        raise ValueError("Set infer.input_path=... to run inference")
+
     predictions = run_inference(
-        input_path=input_path,
-        checkpoint_path=checkpoint_path,
-        threshold_path=threshold_path,
-        output_path=output_path,
+        input_path=resolve_path(input_path),
+        checkpoint_path=resolve_path(config.infer.checkpoint_path),
+        threshold_path=resolve_path(config.infer.threshold_path),
+        output_path=(
+            resolve_path(config.infer.output_path)
+            if config.infer.output_path is not None
+            else None
+        ),
     )
     print(json.dumps(predictions[:5], indent=2))
+    return predictions
+
+
+@hydra.main(version_base=None, config_path="../configs", config_name="infer")
+def main(config: DictConfig) -> None:
+    run_inference_from_config(config)
 
 
 if __name__ == "__main__":
-    fire.Fire(main)
+    main()

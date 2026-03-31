@@ -71,3 +71,6 @@ plots/
 
 # Notebook exports
 *.nbconvert.ipynb
+
+# Prettier
+node_modules/

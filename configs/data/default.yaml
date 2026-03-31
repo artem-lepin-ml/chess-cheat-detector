@@ -1,0 +1,30 @@
+synthetic:
+  metadata_path: data/raw/synth/synth_metadata.csv
+  human_embeddings_path: data/raw/synth/embs_allie_2500/move_human.npy
+  cheat_embeddings_path: data/raw/synth/embs_allie_2500/move_stockfish_15.npy
+
+tournament:
+  metadata_path: data/raw/tourn/tourn_metadata.csv
+  embeddings_path: data/raw/tourn/embs_allie_2500.npz
+  embeddings_key: move_uci
+
+validation_fraction: 0.1
+threshold_grid:
+  - 0.05
+  - 0.10
+  - 0.15
+  - 0.20
+  - 0.25
+  - 0.30
+  - 0.35
+  - 0.40
+  - 0.45
+  - 0.50
+  - 0.55
+  - 0.60
+  - 0.65
+  - 0.70
+  - 0.75
+  - 0.80
+  - 0.85
+  - 0.90

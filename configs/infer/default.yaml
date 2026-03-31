@@ -1,0 +1,4 @@
+input_path: null
+checkpoint_path: artifacts/best_model.ckpt
+threshold_path: artifacts/threshold.json
+output_path: artifacts/predictions.json

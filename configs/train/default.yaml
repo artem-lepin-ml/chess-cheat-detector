@@ -1,0 +1,11 @@
+seed: 42
+batch_size: 1024
+epochs: 10
+test_batch_size: 4096
+num_workers: 0
+log_every_n_steps: 50
+artifacts_dir: artifacts
+checkpoint_name: best_model.ckpt
+threshold_name: threshold.json
+metrics_name: metrics.json
+checkpoint_dirname: checkpoints

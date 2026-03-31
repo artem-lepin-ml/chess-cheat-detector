@@ -2,13 +2,16 @@ from __future__ import annotations
 
 import fire
 
-from chess_cheat_detector.infer import run_inference
-from chess_cheat_detector.train import main as train_main
+from chess_cheat_detector.config_utils import compose_config
+from chess_cheat_detector.infer import run_inference_from_config
+from chess_cheat_detector.train import run_training
 
 
 class Commands:
-    def train(self) -> None:
-        train_main()
+    def train(self, **overrides: str) -> None:
+        config_overrides = [f"{key}={value}" for key, value in overrides.items()]
+        config = compose_config("train", config_overrides)
+        run_training(config)
 
     def infer(
         self,
@@ -17,13 +20,16 @@ class Commands:
         threshold_path: str = "artifacts/threshold.json",
         output_path: str = "artifacts/predictions.json",
     ) -> None:
-        predictions = run_inference(
-            input_path=input_path,
-            checkpoint_path=checkpoint_path,
-            threshold_path=threshold_path,
-            output_path=output_path,
+        config = compose_config(
+            "infer",
+            [
+                f"infer.input_path={input_path}",
+                f"infer.checkpoint_path={checkpoint_path}",
+                f"infer.threshold_path={threshold_path}",
+                f"infer.output_path={output_path}",
+            ],
         )
-        print(predictions[:5])
+        run_inference_from_config(config)
 
 
 if __name__ == "__main__":

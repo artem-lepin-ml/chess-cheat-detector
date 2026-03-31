@@ -107,10 +107,16 @@ data/raw/tourn.dvc
 
 ## Train
 
-Запуск через единую CLI-точку входа:
+Основной запуск обучения теперь идёт через Hydra-конфиг:
 
 ```bash
-python -m chess_cheat_detector.commands train
+python -m chess_cheat_detector.train
+```
+
+Пример override без редактирования кода:
+
+```bash
+python -m chess_cheat_detector.train train.epochs=5 train.batch_size=512
 ```
 
 Этот запуск обучает модель на synthetic датасете, подбирает порог на validation, считает метрики на synthetic test и затем оценивает перенос на tournament датасете. После обучения сохраняются артефакты в папку `artifacts/`.
@@ -128,7 +134,16 @@ artifacts/metrics.json
 Запуск предсказания на новых эмбеддингах:
 
 ```bash
-python -m chess_cheat_detector.commands infer --input_path path/to/embeddings.npy
+python -m chess_cheat_detector.infer infer.input_path=path/to/embeddings.npy
+```
+
+Можно переопределить пути к артефактам так:
+
+```bash
+python -m chess_cheat_detector.infer \
+  infer.input_path=path/to/embeddings.npy \
+  infer.checkpoint_path=artifacts/best_model.ckpt \
+  infer.threshold_path=artifacts/threshold.json
 ```
 
 Поддерживаются входные форматы:

@@ -1,0 +1,6 @@
+outs:
+- md5: b2409f06e7da3ca13bb29228b8557d06.dir
+  size: 3061629732
+  nfiles: 3
+  hash: md5
+  path: synth

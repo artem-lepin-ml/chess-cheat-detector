@@ -1,0 +1,6 @@
+outs:
+- md5: 94c47f5ecd0fe55046862ea1115e4310.dir
+  size: 264314752
+  nfiles: 2
+  hash: md5
+  path: tourn

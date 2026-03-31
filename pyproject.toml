@@ -16,10 +16,16 @@ dependencies = [
   "scikit-learn>=1.5.2,<2.0.0",
   "torch>=2.4.1,<3.0.0",
   "fire>=0.7.0,<1.0.0",
+  "dvc[gdrive]>=3.59.1,<4.0.0",
 ]
 
 [dependency-groups]
-dev = []
+dev = [
+  "black>=24.10.0,<25.0.0",
+  "flake8>=7.1.1,<8.0.0",
+  "isort>=5.13.2,<6.0.0",
+  "pre-commit>=4.0.1,<5.0.0",
+]
 
 [build-system]
 requires = ["hatchling>=1.26.0"]
@@ -27,3 +33,15 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["chess_cheat_detector"]
+
+[tool.black]
+line-length = 88
+target-version = ["py310"]
+
+[tool.isort]
+profile = "black"
+line_length = 88
+
+[tool.flake8]
+max-line-length = 88
+extend-ignore = ["E203", "W503"]

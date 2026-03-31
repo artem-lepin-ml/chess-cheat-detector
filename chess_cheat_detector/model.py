@@ -32,7 +32,7 @@ class LogregModule(pl.LightningModule):
         features, labels = batch
         logits = self(features)
         loss = self.loss_function(logits, labels.to(dtype=torch.float32))
-        self.log("train_loss", loss, prog_bar=True)
+        self.log("train_loss", loss, prog_bar=True, on_step=False, on_epoch=True)
         return loss
 
     def validation_step(
@@ -44,7 +44,7 @@ class LogregModule(pl.LightningModule):
         features, labels = batch
         logits = self(features)
         loss = self.loss_function(logits, labels.to(dtype=torch.float32))
-        self.log("val_loss", loss, prog_bar=True)
+        self.log("val_loss", loss, prog_bar=True, on_step=False, on_epoch=True)
         return loss
 
     def configure_optimizers(self):

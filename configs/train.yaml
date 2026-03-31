@@ -2,6 +2,7 @@ defaults:
   - data: default
   - model: logreg
   - train: default
+  - mlflow: default
   - _self_
 
 hydra:

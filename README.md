@@ -119,7 +119,13 @@ python -m chess_cheat_detector.train
 python -m chess_cheat_detector.train train.epochs=5 train.batch_size=512
 ```
 
-Этот запуск обучает модель на synthetic датасете, подбирает порог на validation, считает метрики на synthetic test и затем оценивает перенос на tournament датасете. После обучения сохраняются артефакты в папку `artifacts/`.
+Этот запуск обучает модель на synthetic датасете, подбирает порог на validation, считает метрики на synthetic test и затем оценивает перенос на tournament датасете. После обучения сохраняются артефакты в папку `artifacts/`, графики в `plots/`, а параметры и метрики логируются в локальный MLflow tracking store `mlruns/`.
+
+Посмотреть эксперименты можно так:
+
+```bash
+mlflow ui --backend-store-uri mlruns
+```
 
 ## Infer
 

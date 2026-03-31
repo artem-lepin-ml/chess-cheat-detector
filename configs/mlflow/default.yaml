@@ -1,2 +1,4 @@
+enabled: true
 tracking_uri: mlruns
 experiment_name: chess-cheat-detector
+run_name: null

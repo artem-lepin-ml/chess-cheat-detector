@@ -41,6 +41,7 @@ Thumbs.db
 outputs/
 multirun/
 logs/
+*.log
 mlruns/
 wandb/
 

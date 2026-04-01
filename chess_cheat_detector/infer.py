@@ -33,6 +33,8 @@ def load_embeddings(input_path: str | Path) -> np.ndarray:
         features = features[None, :]
     if features.ndim != 2:
         raise ValueError("Expected a 2D embedding array or a single embedding vector")
+    if np.isnan(features).any():
+        raise ValueError("Input embeddings contain NaN values")
 
     return features.astype(np.float32, copy=False)
 

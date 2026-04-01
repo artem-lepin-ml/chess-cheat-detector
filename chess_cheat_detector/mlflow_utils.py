@@ -70,7 +70,7 @@ def log_mlflow_metrics(
     if not logger:
         return
 
-    logger.experiment.log_metrics(logger.run_id, metrics)
+    logger.log_metrics(metrics)
 
 
 def log_mlflow_artifacts(

@@ -141,48 +141,45 @@ cd chess-cheat-detector
 python3 -m pip install --user uv
 ```
 
-3. Создаём виртуальное окружение и ставим зависимости:
+3. Создаём окружение и ставим зависимости:
 
 ```bash
 ~/.local/bin/uv sync
 ```
 
-4. Активируем окружение:
+4. Активируем виртуальное окружение:
 
 ```bash
 source .venv/bin/activate
 ```
 
-5. Устанавливаем git-хуки:
+5. Ставим git-хуки и проверяем форматирование:
 
 ```bash
 pre-commit install
-```
-
-6. При необходимости проверяем форматирование и линтеры:
-
-```bash
 pre-commit run -a
 ```
 
+Все команды ниже выполняются из активированного окружения.
+
 ## Data Management
 
-Данные версионируются с помощью `DVC`.
+Данные управляются через `DVC`.
 
-Трекинг датасетов выполняется через:
+Если remote уже настроен, достаточно одной команды:
+
+```bash
+dvc pull
+```
+
+В проекте используются два датасета:
 
 ```text
 data/raw/synth.dvc
 data/raw/tourn.dvc
 ```
 
-Если DVC remote уже настроен, данные можно подтянуть так:
-
-```bash
-dvc pull
-```
-
-Если файлы были добавлены локально вручную, их можно заново проиндексировать:
+Если данные добавляются локально вручную, их можно заново проиндексировать:
 
 ```bash
 dvc add data/raw/synth data/raw/tourn
@@ -190,28 +187,19 @@ dvc add data/raw/synth data/raw/tourn
 
 ## Train
 
-Запуск обучения по умолчанию:
+Основная команда обучения:
 
 ```bash
 python -m chess_cheat_detector.train
 ```
 
-Пример переопределения конфигов через Hydra:
+Если нужен быстрый smoke-run:
 
 ```bash
 python -m chess_cheat_detector.train train.epochs=1 train.batch_size=512
 ```
 
-Что делает train pipeline:
-
-1. Загружает synthetic датасет и строит split по игрокам.
-2. Обучает линейный классификатор на эмбеддингах.
-3. Подбирает threshold по validation F1.
-4. Считает метрики на synthetic test.
-5. Оценивает перенос на tournament датасете.
-6. Сохраняет артефакты, графики и MLflow-лог.
-
-После обучения появляются:
+После обучения должны появиться:
 
 ```text
 artifacts/best_model.ckpt
@@ -223,7 +211,7 @@ plots/confusion_matrix.png
 mlruns/
 ```
 
-Запуск локального UI для экспериментов:
+Для просмотра экспериментов:
 
 ```bash
 mlflow ui --backend-store-uri mlruns
@@ -231,32 +219,25 @@ mlflow ui --backend-store-uri mlruns
 
 ## Production Preparation
 
-### Экспорт в ONNX
-
-Экспорт checkpoint в ONNX:
+1. Экспортируем обученный checkpoint в ONNX:
 
 ```bash
 python -m chess_cheat_detector.export_onnx
 ```
 
-Пример override пути к выходному файлу через unified CLI:
+После этой команды появляется файл:
 
-```bash
-python -m chess_cheat_detector.commands export_onnx
+```text
+artifacts/model.onnx
 ```
 
-После экспорта выполняется `onnxruntime` smoke-check: ONNX-модель сравнивается с
-PyTorch-моделью на случайном батче.
-
-### Упаковка для MLflow Serving
-
-После ONNX-экспорта модель можно упаковать в MLflow pyfunc формат:
+2. Упаковываем ONNX-модель и `threshold.json` для MLflow Serving:
 
 ```bash
-python -m chess_cheat_detector.commands package_mlflow
+python -m chess_cheat_detector.package_mlflow
 ```
 
-Результат сохраняется в:
+После этой команды появляется папка:
 
 ```text
 artifacts/mlflow_model
@@ -270,15 +251,6 @@ artifacts/mlflow_model
 python -m chess_cheat_detector.infer infer.input_path=path/to/embeddings.npy
 ```
 
-Можно переопределить пути к артефактам:
-
-```bash
-python -m chess_cheat_detector.infer \
-  infer.input_path=path/to/embeddings.npy \
-  infer.checkpoint_path=artifacts/best_model.ckpt \
-  infer.threshold_path=artifacts/threshold.json
-```
-
 Поддерживаемые форматы входа:
 
 - `.npy` с массивом формы `(1024,)` или `(N, 1024)`;
@@ -289,31 +261,51 @@ python -m chess_cheat_detector.infer \
 
 ## Inference Server
 
-После упаковки pyfunc-модели можно поднять локальный MLflow Serving server:
+Ниже приведена линейная последовательность команд для запуска сервера и проверки
+его работы.
+
+1. Поднимаем локальный MLflow Serving server:
 
 ```bash
 mlflow models serve -m artifacts/mlflow_model -p 5000 --no-conda
 ```
 
-MLflow-модель поддерживает два явных формата входа:
+2. В отдельном терминале готовим тестовый запрос c полем `embedding`:
 
-1. `dataframe_records` c полем `embedding`
-2. `dataframe_records` c полем `inputs`
+```bash
+python - <<'PY'
+import json
+payload = {"dataframe_records": [{"embedding": [0.0] * 1024}]}
+open("artifacts/request_embedding.json", "w").write(json.dumps(payload))
+PY
+```
 
-Примеры:
+3. Отправляем запрос:
 
 ```bash
 curl -X POST http://127.0.0.1:5000/invocations \
   -H "Content-Type: application/json" \
-  -d '{"dataframe_records": [{"embedding": [0.0, 0.0, 0.0]}]}'
+  -d @artifacts/request_embedding.json
+```
+
+Модель также принимает второй формат запроса, где вместо поля `embedding`
+используется поле `inputs`:
+
+```bash
+python - <<'PY'
+import json
+payload = {"dataframe_records": [{"inputs": [0.0] * 1024}]}
+open("artifacts/request_inputs.json", "w").write(json.dumps(payload))
+PY
 ```
 
 ```bash
 curl -X POST http://127.0.0.1:5000/invocations \
   -H "Content-Type: application/json" \
-  -d '{"dataframe_records": [{"inputs": [0.0, 0.0, 0.0]}]}'
+  -d @artifacts/request_inputs.json
 ```
 
-Для реального запроса поле `embedding` или `inputs` должно содержать вектор из 1024 чисел. Ответ сервера содержит поля `probability` и `label`.
+Для реального запроса поле `embedding` или `inputs` должно содержать вектор из
+1024 чисел. Ответ сервера содержит поля `probability` и `label`.
 
 Чтобы ответ был осмысленным нужно, чтобы вектор хода должен быть получен с помощью модели ALLIE с параметром elo_self=2500. Репозиторий модели: https://github.com/ippolito-cmu/allie.

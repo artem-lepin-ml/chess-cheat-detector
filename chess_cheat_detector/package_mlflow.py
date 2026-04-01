@@ -6,7 +6,6 @@ import shutil
 import hydra
 import mlflow.pyfunc
 import pandas as pd
-from mlflow.models import infer_signature
 from omegaconf import DictConfig
 
 from chess_cheat_detector.config_utils import resolve_path
@@ -35,13 +34,6 @@ def package_mlflow_model(config: DictConfig) -> dict[str, str | bool]:
             ]
         }
     )
-    output_example = pd.DataFrame(
-        {
-            "probability": [0.5, 0.5],
-            "label": [0, 1],
-        }
-    )
-
     mlflow.pyfunc.save_model(
         path=str(output_path),
         python_model=ChessCheatDetectorPyfuncModel(),
@@ -50,8 +42,6 @@ def package_mlflow_model(config: DictConfig) -> dict[str, str | bool]:
             "threshold_file": str(threshold_path),
         },
         code_paths=[str(resolve_path("chess_cheat_detector"))],
-        input_example=input_example,
-        signature=infer_signature(input_example, output_example),
     )
 
     validation_summary = {

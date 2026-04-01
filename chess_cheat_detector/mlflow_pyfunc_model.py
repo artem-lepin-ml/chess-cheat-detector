@@ -26,6 +26,8 @@ def normalize_pyfunc_input(model_input: Any) -> np.ndarray:
         features = features[None, :]
     if features.ndim != 2:
         raise ValueError("Expected a batch of embedding vectors")
+    if np.isnan(features).any():
+        raise ValueError("Input embeddings contain NaN values")
 
     return features.astype(np.float32, copy=False)
 

@@ -16,7 +16,7 @@
 
 ## Формат входных и выходных данных
 
-- **Вход:** эмбеддинг шахматного хода в виде массива `.npy` / `.npz` / JSON.
+- **Вход:** эмбеддинг шахматного хода в виде массива `.npy` / JSON.
   Размерность одного эмбеддинга — 1024.
 - **Выход:**
   - `probability` — вероятность принадлежности хода к читерскому классу;
@@ -76,7 +76,7 @@
 
 ## Технологии
 
-В проекте используются следующие инструменты:
+В проекте используются следующие технологии:
 
 - `uv` — управление окружением и зависимостями;
 - `pre-commit` — базовые проверки качества кода;
@@ -102,6 +102,7 @@ chess-cheat-detector/
 │   ├── infer.yaml                  # входная конфигурация infer
 │   ├── export.yaml                 # входная конфигурация export_onnx
 │   └── package_mlflow.yaml         # упаковка модели для MLflow Serving
+|
 ├── chess_cheat_detector/           # основной Python-пакет
 │   ├── commands.py                 # unified CLI для train / infer / export
 │   ├── config_utils.py             # работа с Hydra-конфигами и путями
@@ -115,6 +116,7 @@ chess-cheat-detector/
 │   ├── package_mlflow.py           # упаковка ONNX-модели в MLflow format
 │   ├── plot_utils.py               # построение графиков обучения
 │   └── train.py                    # основной training pipeline
+|
 ├── data/raw/                       # данные, управляемые через DVC
 ├── transfer_synth_to_tournament.ipynb  # исходный исследовательский ноутбук
 ├── pyproject.toml                  # зависимости проекта
@@ -293,7 +295,12 @@ python -m chess_cheat_detector.infer \
 mlflow models serve -m artifacts/mlflow_model -p 5000 --no-conda
 ```
 
-Пример запроса:
+MLflow-модель поддерживает два явных формата входа:
+
+1. `dataframe_records` c полем `embedding`
+2. `dataframe_records` c полем `inputs`
+
+Примеры:
 
 ```bash
 curl -X POST http://127.0.0.1:5000/invocations \
@@ -301,5 +308,12 @@ curl -X POST http://127.0.0.1:5000/invocations \
   -d '{"dataframe_records": [{"embedding": [0.0, 0.0, 0.0]}]}'
 ```
 
-Для реального запроса поле `embedding` должно содержать список из 1024 чисел.
-Ответ сервера содержит поля `probability` и `label`.
+```bash
+curl -X POST http://127.0.0.1:5000/invocations \
+  -H "Content-Type: application/json" \
+  -d '{"dataframe_records": [{"inputs": [0.0, 0.0, 0.0]}]}'
+```
+
+Для реального запроса поле `embedding` или `inputs` должно содержать вектор из 1024 чисел. Ответ сервера содержит поля `probability` и `label`.
+
+Чтобы ответ был осмысленным нужно, чтобы вектор хода должен быть получен с помощью модели ALLIE с параметром elo_self=2500. Репозиторий модели: https://github.com/ippolito-cmu/allie.

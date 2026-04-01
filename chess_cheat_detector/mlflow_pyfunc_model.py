@@ -11,18 +11,21 @@ import pandas as pd
 
 
 def normalize_pyfunc_input(model_input: Any) -> np.ndarray:
-    if isinstance(model_input, pd.DataFrame):
-        if list(model_input.columns) in (["embedding"], ["inputs"]):
-            features = np.asarray(model_input.iloc[:, 0].tolist(), dtype=np.float32)
-        else:
-            features = model_input.to_numpy(dtype=np.float32, copy=False)
-    else:
-        features = np.asarray(model_input, dtype=np.float32)
+    if not isinstance(model_input, pd.DataFrame):
+        raise TypeError("MLflow model expects a pandas DataFrame as input")
 
+    columns = list(model_input.columns)
+    if columns not in (["embedding"], ["inputs"]):
+        raise ValueError(
+            "MLflow model supports only DataFrame inputs with a single "
+            "'embedding' or 'inputs' column"
+        )
+
+    features = np.asarray(model_input.iloc[:, 0].tolist(), dtype=np.float32)
     if features.ndim == 1:
         features = features[None, :]
     if features.ndim != 2:
-        raise ValueError("Expected a 2D array or a DataFrame with embedding rows")
+        raise ValueError("Expected a batch of embedding vectors")
 
     return features.astype(np.float32, copy=False)
 

@@ -6,6 +6,7 @@ from pathlib import Path
 import hydra
 import numpy as np
 import torch
+
 from omegaconf import DictConfig
 
 from chess_cheat_detector.config_utils import resolve_path

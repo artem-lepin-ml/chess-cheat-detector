@@ -127,6 +127,28 @@ python -m chess_cheat_detector.train train.epochs=5 train.batch_size=512
 mlflow ui --backend-store-uri mlruns
 ```
 
+## Production Preparation
+
+Экспорт модели в ONNX (предполагается, что чекпоинт `artifacts/best_model.ckpt` уже получен после обучения):
+
+```bash
+python -m chess_cheat_detector.export_onnx
+```
+
+Пример override пути к выходному файлу:
+
+```bash
+python -m chess_cheat_detector.export_onnx export.onnx_path=artifacts/custom_model.onnx
+```
+
+Экспорт также можно вызвать через unified CLI:
+
+```bash
+python -m chess_cheat_detector.commands export_onnx
+```
+
+После экспорта выполняется smoke-check через `onnxruntime`: проверяется, что ONNX-модель даёт те же logits на случайном батче, что и исходная PyTorch-модель.
+
 ## Infer
 
 После обучения будут сохранены артефакты:

@@ -3,6 +3,7 @@ from __future__ import annotations
 import fire
 
 from chess_cheat_detector.config_utils import compose_config
+from chess_cheat_detector.export_onnx import export_to_onnx
 from chess_cheat_detector.infer import run_inference_from_config
 from chess_cheat_detector.train import run_training
 
@@ -30,6 +31,20 @@ class Commands:
             ],
         )
         run_inference_from_config(config)
+
+    def export_onnx(
+        self,
+        checkpoint_path: str = "artifacts/best_model.ckpt",
+        onnx_path: str = "artifacts/model.onnx",
+    ) -> None:
+        config = compose_config(
+            "export",
+            [
+                f"export.checkpoint_path={checkpoint_path}",
+                f"export.onnx_path={onnx_path}",
+            ],
+        )
+        export_to_onnx(config)
 
 
 if __name__ == "__main__":

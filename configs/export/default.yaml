@@ -1,1 +1,5 @@
+checkpoint_path: artifacts/best_model.ckpt
 onnx_path: artifacts/model.onnx
+opset_version: 17
+sample_batch_size: 4
+validate_with_onnxruntime: true

@@ -1,7 +1,7 @@
 [project]
 name = "chess-cheat-detector"
 version = "0.1.0"
-description = "Notebook-first environment for chess cheat detector."
+description = "MLOps project for chess cheat detection from move embeddings."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
 authors = [

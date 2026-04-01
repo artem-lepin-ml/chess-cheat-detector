@@ -80,7 +80,7 @@ def run_training(config: DictConfig) -> None:
     loss_curve_path = plots_dir / "loss_curve.png"
     threshold_search_path = plots_dir / "threshold_search.png"
     confusion_matrix_path = plots_dir / "confusion_matrix.png"
-    threshold_grid = np.asarray(config.data.threshold_grid, dtype=np.float32)
+    threshold_grid = np.asarray(config.train.threshold_grid, dtype=np.float32)
 
     artifacts_dir.mkdir(parents=True, exist_ok=True)
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
@@ -94,7 +94,7 @@ def run_training(config: DictConfig) -> None:
         human_embeddings_path=resolve_path(config.data.synthetic.human_embeddings_path),
         cheat_embeddings_path=resolve_path(config.data.synthetic.cheat_embeddings_path),
         seed=int(config.train.seed),
-        validation_fraction=float(config.data.validation_fraction),
+        validation_fraction=float(config.train.validation_fraction),
     )
 
     data_module = XYDataModule(

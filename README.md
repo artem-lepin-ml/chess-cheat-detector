@@ -4,116 +4,224 @@
 
 ## Постановка задачи
 
-Разработка детектора читерства в шахматах. Задача формулируется как бинарная классификация на уровне отдельного хода: необходимо определить, был ли сыгранный ход сделан человеком самостоятельно (y=0) или с использованием подсказок шахматного движка (y=1). Цель — обучить модель на синтетических данных (Dataset A) и измерить качество ее обобщении на независимом датасете из реальных турниров (Dataset B).
+Цель проекта — построить бинарный детектор читерства в шахматах на уровне
+отдельного хода. Для каждого хода модель получает эмбеддинг размерности 1024 и
+должна предсказать, был ли ход сделан человеком самостоятельно (`y=0`) или с
+использованием компьютерной подсказки (`y=1`).
+
+Обучение проводится на синтетическом датасете, а финальная оценка качества — на
+независимом реальном турнирном датасете. Такой сценарий позволяет проверить не
+только качество на train/test split, но и переносимость модели на более сложные
+и шумные реальные данные.
 
 ## Формат входных и выходных данных
 
-- **Вход:** Эмбеддинг шахматного хода в виде `.npy`/`.npz` массива полученный с помощью ALLIE -- трансформера, обученного на шахматных ходах как токенах. Размерность эмбеддинга -- 1024.
-- **Выход:** Вероятность принадлежности хода к читерскому классу (float от 0 до 1) и бинарная метка (0 или 1) после применения порога.
+- **Вход:** эмбеддинг шахматного хода в виде массива `.npy` / `.npz` / JSON.
+  Размерность одного эмбеддинга — 1024.
+- **Выход:**
+  - `probability` — вероятность принадлежности хода к читерскому классу;
+  - `label` — бинарная метка после применения порога.
 
 ## Метрики
 
-Целевая метрика -- **F1-Score** для класса читерского класса (y=1). Также репортим **Precision** и **Recall** для читерского класса. Эти метрики важны для баланса между контролем ложных обвинений (Precision) и долей найденных нарушителей (Recall).
+Основная метрика проекта — **F1-score** для читерского класса (`y=1`).
+Дополнительно репортятся:
+
+- **Precision** — чтобы контролировать число ложных обвинений;
+- **Recall** — чтобы понимать, какую долю читерских ходов модель находит;
+- **Accuracy** — как вспомогательная общая метрика.
 
 ## Валидация и тест
 
-- **Обучение и валидация** проводятся на синтетическом датасете с разбиением на train / val / test.
-- **Финальное тестирование** проводится на независимом реальном турнирном датасете для оценки обобщающей способности детектора.
+- **Train / validation / test** формируются на synthetic датасете.
+- Разбиение выполняется **по игрокам**, чтобы избежать утечки между сплитами.
+- **Финальная оценка** проводится на real tournament датасете, который не
+  используется при обучении.
 
 ## Датасеты
 
 ![Datasets description](datasets_description.png)
 
-1. **Dataset A (Synthetic Lichess):** Датасет для обучения. Для каждой из 450k позиций из онлайн-партий построено 2 элемента выборки (X, y): (X=<ход игрока из партии>, y=0) и (X=<ход читерской программы>, y=1). Выборка сбалансирована и содержит 900k ходов. В качестве читерских программ использовались две самые популярные шахматные программы (Stockfish, Leela) с разными параметрами силы игры.
-2. **Dataset B (Real tournament):** Тестовая выборка. Содержит 38,5k ходов из 500 партий. Собран на основе игр людей с использованием плагина для читерства, который для каждого хода помечал, использовал ли игрок компьютерную подсказку на этом ходе (y=1) или нет (y=0). Выборка несбалансированная: доля читерских ходов (y=1) составляет 25%.
+1. **Dataset A (Synthetic Lichess).** Датасет для обучения и offline-оценки.
+   Для каждой позиции формируется пара объектов: ход человека (`y=0`) и ход
+   шахматной программы (`y=1`).
+2. **Dataset B (Real tournament).** Независимая тестовая выборка из реальных
+   турнирных партий, где для каждого хода известно, использовалась ли
+   компьютерная подсказка.
 
 ## Моделирование
 
 ### Бейзлайн
 
-В качестве базовых решений используются:
+В качестве простых ориентиров рассматриваются:
 
-1. **All-Cheat:** Модель всегда предсказывает класс 1 (читер).
-2. **Random (prior-matched):** Случайное предсказание класса 1 с вероятностью, равной доле читерских ходов в датасете.
+1. **All-Cheat** — всегда предсказывать `y=1`;
+2. **Random (prior-matched)** — случайный прогноз с вероятностью класса `1`,
+   равной доле читерских ходов.
 
 ### Основная модель
 
-MLP (двуслойная нейросеть на PyTorch), обучаемая поверх замороженных эмбеддингов с оптимизатором Adam. Код обучения реализован с использованием фреймворка PyTorch Lightning.
+В текущей версии проекта используется **линейный бинарный классификатор**
+(`LogregModule`) поверх замороженных эмбеддингов. Обучение реализовано через
+**PyTorch Lightning**.
 
-## Внедрение
+Используемые гиперпараметры по умолчанию согласованы между конфигами:
 
-Обученная модель будет конвертирована в формат ONNX для ускорения. Инференс обернут в REST API сервис с помощью MLflow Serving, принимающий на вход эмбеддинг хода и возвращающий вероятность использования подсказки.
+- `learning_rate = 3e-4`
+- `weight_decay = 0.0`
+- `batch_size = 1024`
+- `epochs = 10`
+- `validation_fraction = 0.1`
+- `threshold_grid = 0.05 ... 0.90`
+
+## Технологии
+
+В проекте используются следующие инструменты:
+
+- `uv` — управление окружением и зависимостями;
+- `pre-commit` — базовые проверки качества кода;
+- `PyTorch Lightning` — обучение модели;
+- `DVC` — версионирование датасетов;
+- `Hydra` — конфигурирование пайплайна;
+- `MLflow` — логирование экспериментов и serving;
+- `ONNX` + `onnxruntime` — экспорт и проверка inference-графа.
+
+## Структура репозитория
+
+```text
+chess-cheat-detector/
+├── .dvc/                           # служебные файлы DVC
+├── configs/                        # Hydra-конфиги
+│   ├── data/default.yaml           # пути к synthetic и tournament данным
+│   ├── model/logreg.yaml           # гиперпараметры модели
+│   ├── train/default.yaml          # параметры обучения и артефактов
+│   ├── infer/default.yaml          # параметры инференса
+│   ├── export/default.yaml         # параметры ONNX-экспорта
+│   ├── mlflow/default.yaml         # настройки MLflow tracking
+│   ├── train.yaml                  # входная конфигурация train
+│   ├── infer.yaml                  # входная конфигурация infer
+│   ├── export.yaml                 # входная конфигурация export_onnx
+│   └── package_mlflow.yaml         # упаковка модели для MLflow Serving
+├── chess_cheat_detector/           # основной Python-пакет
+│   ├── commands.py                 # unified CLI для train / infer / export
+│   ├── config_utils.py             # работа с Hydra-конфигами и путями
+│   ├── data.py                     # загрузка данных, split, Dataset, DataModule
+│   ├── evaluation.py               # метрики, threshold search, вероятности
+│   ├── export_onnx.py              # экспорт checkpoint -> ONNX
+│   ├── infer.py                    # локальный инференс из checkpoint
+│   ├── mlflow_pyfunc_model.py      # pyfunc-модель для MLflow Serving
+│   ├── mlflow_utils.py             # логирование параметров и артефактов
+│   ├── model.py                    # Lightning-модель
+│   ├── package_mlflow.py           # упаковка ONNX-модели в MLflow format
+│   ├── plot_utils.py               # построение графиков обучения
+│   └── train.py                    # основной training pipeline
+├── data/raw/                       # данные, управляемые через DVC
+├── transfer_synth_to_tournament.ipynb  # исходный исследовательский ноутбук
+├── pyproject.toml                  # зависимости проекта
+├── uv.lock                         # lock-файл uv
+├── .pre-commit-config.yaml         # настройки pre-commit
+├── .flake8                         # настройки flake8
+└── README.md                       # документация проекта
+```
 
 ## Setup
 
-Клонируем репозиторий и переходим в него:
+1. Клонируем репозиторий и переходим в папку проекта:
 
 ```bash
 git clone https://github.com/artem-lepin-ml/chess-cheat-detector.git
 cd chess-cheat-detector
 ```
 
-Устанавливаем `uv`:
+2. Устанавливаем `uv`:
 
 ```bash
 python3 -m pip install --user uv
 ```
 
-Создаём окружение и ставим зависимости:
+3. Создаём виртуальное окружение и ставим зависимости:
 
 ```bash
 ~/.local/bin/uv sync
 ```
 
-Активируем окружение:
+4. Активируем окружение:
 
 ```bash
 source .venv/bin/activate
 ```
 
-## Data
+5. Устанавливаем git-хуки:
 
-Проект использует два датасета, которые версионируются через DVC:
+```bash
+pre-commit install
+```
 
-- `data/raw/synth` - synthetic датасет для обучения и offline-оценки;
-- `data/raw/tourn` - реальный tournament датасет для финальной оценки переноса.
+6. При необходимости проверяем форматирование и линтеры:
 
-Трекинг датасетов выполняется через DVC-файлы:
+```bash
+pre-commit run -a
+```
+
+## Data Management
+
+Данные версионируются с помощью `DVC`.
+
+Трекинг датасетов выполняется через:
 
 ```text
 data/raw/synth.dvc
 data/raw/tourn.dvc
 ```
 
-Если remote уже настроен, данные подтягиваются одной командой:
+Если DVC remote уже настроен, данные можно подтянуть так:
 
 ```bash
-.venv/bin/dvc pull
+dvc pull
 ```
 
-Если данные добавляются локально вручную, их состояние можно переиндексировать так:
+Если файлы были добавлены локально вручную, их можно заново проиндексировать:
 
 ```bash
-.venv/bin/dvc add data/raw/synth data/raw/tourn
+dvc add data/raw/synth data/raw/tourn
 ```
 
 ## Train
 
-Основной запуск обучения теперь идёт через Hydra-конфиг:
+Запуск обучения по умолчанию:
 
 ```bash
 python -m chess_cheat_detector.train
 ```
 
-Пример override без редактирования кода:
+Пример переопределения конфигов через Hydra:
 
 ```bash
-python -m chess_cheat_detector.train train.epochs=5 train.batch_size=512
+python -m chess_cheat_detector.train train.epochs=1 train.batch_size=512
 ```
 
-Этот запуск обучает модель на synthetic датасете, подбирает порог на validation, считает метрики на synthetic test и затем оценивает перенос на tournament датасете. После обучения сохраняются артефакты в папку `artifacts/`, графики в `plots/`, а параметры и метрики логируются в локальный MLflow tracking store `mlruns/`.
+Что делает train pipeline:
 
-Посмотреть эксперименты можно так:
+1. Загружает synthetic датасет и строит split по игрокам.
+2. Обучает линейный классификатор на эмбеддингах.
+3. Подбирает threshold по validation F1.
+4. Считает метрики на synthetic test.
+5. Оценивает перенос на tournament датасете.
+6. Сохраняет артефакты, графики и MLflow-лог.
+
+После обучения появляются:
+
+```text
+artifacts/best_model.ckpt
+artifacts/threshold.json
+artifacts/metrics.json
+plots/loss_curve.png
+plots/threshold_search.png
+plots/confusion_matrix.png
+mlruns/
+```
+
+Запуск локального UI для экспериментов:
 
 ```bash
 mlflow ui --backend-store-uri mlruns
@@ -121,39 +229,65 @@ mlflow ui --backend-store-uri mlruns
 
 ## Production Preparation
 
-Экспорт модели в ONNX (предполагается, что чекпоинт `artifacts/best_model.ckpt` уже получен после обучения):
+### Экспорт в ONNX
+
+Экспорт checkpoint в ONNX:
 
 ```bash
 python -m chess_cheat_detector.export_onnx
 ```
 
-Пример override пути к выходному файлу:
-
-```bash
-python -m chess_cheat_detector.export_onnx export.onnx_path=artifacts/custom_model.onnx
-```
-
-Экспорт также можно вызвать через unified CLI:
+Пример override пути к выходному файлу через unified CLI:
 
 ```bash
 python -m chess_cheat_detector.commands export_onnx
 ```
 
-После экспорта выполняется smoke-check через `onnxruntime`: проверяется, что ONNX-модель даёт те же logits на случайном батче, что и исходная PyTorch-модель.
+После экспорта выполняется `onnxruntime` smoke-check: ONNX-модель сравнивается с
+PyTorch-моделью на случайном батче.
 
-Упаковка ONNX-модели и `threshold.json` в MLflow pyfunc формат:
+### Упаковка для MLflow Serving
 
-```bash
-python -m chess_cheat_detector.package_mlflow
-```
-
-Альтернатива через unified CLI:
+После ONNX-экспорта модель можно упаковать в MLflow pyfunc формат:
 
 ```bash
 python -m chess_cheat_detector.commands package_mlflow
 ```
 
-После этого локальный inference server можно поднять так:
+Результат сохраняется в:
+
+```text
+artifacts/mlflow_model
+```
+
+## Infer
+
+Локальный инференс из checkpoint:
+
+```bash
+python -m chess_cheat_detector.infer infer.input_path=path/to/embeddings.npy
+```
+
+Можно переопределить пути к артефактам:
+
+```bash
+python -m chess_cheat_detector.infer \
+  infer.input_path=path/to/embeddings.npy \
+  infer.checkpoint_path=artifacts/best_model.ckpt \
+  infer.threshold_path=artifacts/threshold.json
+```
+
+Поддерживаемые форматы входа:
+
+- `.npy` с массивом формы `(1024,)` или `(N, 1024)`;
+- `.json` со списком эмбеддингов;
+- `.json` с объектом вида `{"inputs": [[...], [...]]}`.
+
+Результат сохраняется в `artifacts/predictions.json`.
+
+## Inference Server
+
+После упаковки pyfunc-модели можно поднять локальный MLflow Serving server:
 
 ```bash
 mlflow models serve -m artifacts/mlflow_model -p 5000 --no-conda
@@ -167,36 +301,5 @@ curl -X POST http://127.0.0.1:5000/invocations \
   -d '{"dataframe_records": [{"embedding": [0.0, 0.0, 0.0]}]}'
 ```
 
-Для реального запроса список `embedding` должен содержать 1024 числа. Ответ сервера возвращает `probability` и `label`.
-
-## Infer
-
-После обучения будут сохранены артефакты:
-
-```text
-artifacts/best_model.ckpt
-artifacts/threshold.json
-artifacts/metrics.json
-```
-
-Запуск предсказания на новых эмбеддингах:
-
-```bash
-python -m chess_cheat_detector.infer infer.input_path=path/to/embeddings.npy
-```
-
-Можно переопределить пути к артефактам так:
-
-```bash
-python -m chess_cheat_detector.infer \
-  infer.input_path=path/to/embeddings.npy \
-  infer.checkpoint_path=artifacts/best_model.ckpt \
-  infer.threshold_path=artifacts/threshold.json
-```
-
-Поддерживаются входные форматы:
-
-- `.npy` с массивом формы `(1024,)` или `(N, 1024)`;
-- `.json` со списком эмбеддингов или объектом вида `{"inputs": [[...], [...]]}`.
-
-Результат сохраняется в `artifacts/predictions.json`.
+Для реального запроса поле `embedding` должно содержать список из 1024 чисел.
+Ответ сервера содержит поля `probability` и `label`.

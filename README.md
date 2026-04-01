@@ -18,6 +18,8 @@
 
 - **Вход:** эмбеддинг шахматного хода в виде массива `.npy` / JSON.
   Размерность одного эмбеддинга — 1024.
+
+  Чтобы ответ был осмысленным нужно, чтобы эмбеддинг хода был получен с помощью модели ALLIE с параметром elo_self=2500. Репозиторий модели: https://github.com/ippolito-cmu/allie.
 - **Выход:**
   - `probability` — вероятность принадлежности хода к читерскому классу;
   - `label` — бинарная метка после применения порога.
@@ -65,7 +67,7 @@
 (`LogregModule`) поверх замороженных эмбеддингов. Обучение реализовано через
 **PyTorch Lightning**.
 
-Используемые гиперпараметры по умолчанию согласованы между конфигами:
+Используемые гиперпараметры по умолчанию:
 
 - `learning_rate = 3e-4`
 - `weight_decay = 0.0`
@@ -118,7 +120,6 @@ chess-cheat-detector/
 │   └── train.py                    # основной training pipeline
 |
 ├── data/raw/                       # данные, управляемые через DVC
-├── transfer_synth_to_tournament.ipynb  # исходный исследовательский ноутбук
 ├── pyproject.toml                  # зависимости проекта
 ├── uv.lock                         # lock-файл uv
 ├── .pre-commit-config.yaml         # настройки pre-commit
@@ -193,7 +194,7 @@ dvc add data/raw/synth data/raw/tourn
 python -m chess_cheat_detector.train
 ```
 
-Если нужен быстрый smoke-run:
+Быстрый smoke-run:
 
 ```bash
 python -m chess_cheat_detector.train train.epochs=1 train.batch_size=512
@@ -307,5 +308,3 @@ curl -X POST http://127.0.0.1:5000/invocations \
 
 Для реального запроса поле `embedding` или `inputs` должно содержать вектор из
 1024 чисел. Ответ сервера содержит поля `probability` и `label`.
-
-Чтобы ответ был осмысленным нужно, чтобы вектор хода должен быть получен с помощью модели ALLIE с параметром elo_self=2500. Репозиторий модели: https://github.com/ippolito-cmu/allie.

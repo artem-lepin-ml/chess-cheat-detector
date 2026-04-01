@@ -5,6 +5,7 @@ import fire
 from chess_cheat_detector.config_utils import compose_config
 from chess_cheat_detector.export_onnx import export_to_onnx
 from chess_cheat_detector.infer import run_inference_from_config
+from chess_cheat_detector.package_mlflow import package_mlflow_model
 from chess_cheat_detector.train import run_training
 
 
@@ -45,6 +46,22 @@ class Commands:
             ],
         )
         export_to_onnx(config)
+
+    def package_mlflow(
+        self,
+        onnx_path: str = "artifacts/model.onnx",
+        threshold_path: str = "artifacts/threshold.json",
+        output_path: str = "artifacts/mlflow_model",
+    ) -> None:
+        config = compose_config(
+            "package_mlflow",
+            [
+                f"package_mlflow.onnx_path={onnx_path}",
+                f"package_mlflow.threshold_path={threshold_path}",
+                f"package_mlflow.output_path={output_path}",
+            ],
+        )
+        package_mlflow_model(config)
 
 
 if __name__ == "__main__":

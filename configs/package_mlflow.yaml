@@ -1,0 +1,13 @@
+defaults:
+  - _self_
+
+hydra:
+  run:
+    dir: .
+  output_subdir: null
+
+package_mlflow:
+  onnx_path: artifacts/model.onnx
+  threshold_path: artifacts/threshold.json
+  output_path: artifacts/mlflow_model
+  validate_after_save: true

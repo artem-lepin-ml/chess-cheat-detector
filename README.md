@@ -141,6 +141,34 @@ python -m chess_cheat_detector.commands export_onnx
 
 После экспорта выполняется smoke-check через `onnxruntime`: проверяется, что ONNX-модель даёт те же logits на случайном батче, что и исходная PyTorch-модель.
 
+Упаковка ONNX-модели и `threshold.json` в MLflow pyfunc формат:
+
+```bash
+python -m chess_cheat_detector.package_mlflow
+```
+
+Альтернатива через unified CLI:
+
+```bash
+python -m chess_cheat_detector.commands package_mlflow
+```
+
+После этого локальный inference server можно поднять так:
+
+```bash
+mlflow models serve -m artifacts/mlflow_model -p 5000 --no-conda
+```
+
+Пример запроса:
+
+```bash
+curl -X POST http://127.0.0.1:5000/invocations \
+  -H "Content-Type: application/json" \
+  -d '{"dataframe_records": [{"embedding": [0.0, 0.0, 0.0]}]}'
+```
+
+Для реального запроса список `embedding` должен содержать 1024 числа. Ответ сервера возвращает `probability` и `label`.
+
 ## Infer
 
 После обучения будут сохранены артефакты:

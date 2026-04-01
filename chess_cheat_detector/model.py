@@ -8,13 +8,7 @@ import torch.nn as nn
 
 
 class LogregModule(pl.LightningModule):
-    def __init__(
-        self,
-        input_dim: int,
-        *,
-        learning_rate: float = 3e-4,
-        weight_decay: float = 0.0,
-    ):
+    def __init__(self, input_dim: int):
         super().__init__()
         self.save_hyperparameters()
         self.linear = nn.Linear(input_dim, 1)

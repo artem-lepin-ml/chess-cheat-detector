@@ -41,6 +41,7 @@ def export_to_onnx(config: DictConfig) -> dict[str, float | int | str]:
             "logits": {0: "batch_size"},
         },
         opset_version=opset_version,
+        external_data=False,
     )
 
     onnx_model = onnx.load(str(onnx_path))
